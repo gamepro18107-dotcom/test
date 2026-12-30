@@ -113,13 +113,7 @@
     .secondary-action:hover { background: var(--surface-soft); }
     .action-caption { margin: 11px 0 0; text-align: center; color: #8a938d; font-size: 10px; line-height: 1.55; }
 
-    .reader-panel, .history-panel, .settings-panel { padding: 22px 23px; }
-    .reader-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
-    .reader-status { min-height: 42px; padding: 11px 12px; border-radius: 11px; background: var(--surface-soft); color: #647069; font-size: 11px; line-height: 1.5; }
-    .reader-status.good { background: var(--accent-soft); color: #205b43; }
-    .reader-status.warn { background: var(--warning-soft); color: #805b1e; }
-    .reader-status.bad { background: var(--danger-soft); color: #9d3732; }
-    .reader-note { color: #8a938d; font-size: 10px; line-height: 1.6; margin: 12px 0 0; }
+    .history-panel, .settings-panel { padding: 22px 23px; }
     .recent-list { display: grid; gap: 0; }
     .transaction-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid #eef0ed; }
     .transaction-item:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -151,12 +145,116 @@
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .toast.error { background: #8e3430; }
     .toast.success { background: #205d43; }
+    .tap-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(18, 27, 22, .42);
+      -webkit-backdrop-filter: blur(13px);
+      backdrop-filter: blur(13px);
+    }
+    .tap-overlay.open { display: flex; }
+    .tap-dialog {
+      position: relative;
+      width: min(100%, 560px);
+      max-height: min(94vh, 900px);
+      max-height: min(94dvh, 900px);
+      overflow: auto;
+      padding: 30px;
+      border: 1px solid rgba(255,255,255,.78);
+      border-radius: 30px;
+      background: rgba(255,255,255,.97);
+      box-shadow: 0 30px 100px rgba(0,0,0,.25), 0 4px 18px rgba(0,0,0,.08);
+      text-align: center;
+      animation: tapDialogIn .24s ease both;
+    }
+    @keyframes tapDialogIn {
+      from { opacity: 0; transform: translateY(12px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tap-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; }
+    .tap-eyebrow { margin: 0; color: #89938c; font-size: 10px; font-weight: 750; letter-spacing: .16em; }
+    .tap-close {
+      width: 35px; height: 35px; flex: 0 0 auto; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 50%; background: #fff; color: #59645d;
+      font-size: 20px; line-height: 1;
+    }
+    .tap-mode-pill {
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-top: 20px; padding: 7px 12px; border-radius: 999px;
+      color: #205b43; background: var(--accent-soft); font-size: 11px; font-weight: 750;
+    }
+    .tap-dialog h2 { margin: 15px 0 0; font-size: clamp(25px, 5vw, 32px); letter-spacing: -.045em; }
+    .tap-amount-label { margin-top: 17px; color: var(--muted); font-size: 12px; }
+    .tap-amount { margin-top: 5px; color: #17251d; font-size: clamp(29px, 7vw, 42px); font-weight: 780; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .tap-note { min-height: 17px; margin: 7px 0 0; color: #8b948e; font-size: 11px; overflow-wrap: anywhere; }
+    .tap-visual {
+      position: relative;
+      width: 174px; height: 174px;
+      display: grid; place-items: center;
+      margin: 28px auto 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f7fbf8 0 35%, #edf5f0 36% 57%, rgba(232,243,238,.55) 58% 100%);
+      color: #1e684d;
+    }
+    .tap-visual::before, .tap-visual::after, .tap-ripple {
+      content: ""; position: absolute; inset: 0; border: 1px solid rgba(35,119,82,.28); border-radius: 50%;
+      opacity: 0; transform: scale(.72); pointer-events: none;
+    }
+    .tap-visual.waiting::before { animation: tapRipple 2.2s ease-out infinite; }
+    .tap-visual.waiting::after { animation: tapRipple 2.2s ease-out 1.1s infinite; }
+    .tap-visual.processing::before { animation: tapPulse 1.1s ease-in-out infinite; opacity: 1; }
+    .tap-visual.success { color: #237452; background: radial-gradient(circle, #f4faf6 0 35%, #e5f3eb 36% 100%); }
+    .tap-visual.error { color: #ad3e39; background: radial-gradient(circle, #fff8f7 0 35%, #faeae8 36% 100%); }
+    .tap-core {
+      position: relative; z-index: 1; width: 94px; height: 94px; display: grid; place-items: center;
+      border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 8px 26px rgba(30,75,52,.10);
+      font-size: 17px; font-weight: 800; letter-spacing: .06em;
+    }
+    .tap-visual.success .tap-core, .tap-visual.error .tap-core { font-size: 25px; letter-spacing: 0; }
+    @keyframes tapRipple {
+      0% { opacity: .72; transform: scale(.72); }
+      100% { opacity: 0; transform: scale(1.34); }
+    }
+    @keyframes tapPulse {
+      0%, 100% { transform: scale(.96); opacity: .45; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+    .tap-status { margin: 0; color: #202c25; font-size: 19px; font-weight: 760; letter-spacing: -.02em; }
+    .tap-subtext { min-height: 20px; margin: 8px 0 0; color: #87918a; font-size: 11px; line-height: 1.6; }
+    .tap-result {
+      margin: 20px 0 0; padding: 15px 17px; border-radius: 16px;
+      background: var(--surface-soft); text-align: left;
+    }
+    .tap-result.success { background: #eef7f1; }
+    .tap-result.error { background: #fbefee; }
+    .tap-result-title { margin: 0; color: #26362d; font-size: 13px; font-weight: 750; }
+    .tap-result.error .tap-result-title { color: #9d3732; }
+    .tap-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .tap-result-label { color: #89938c; font-size: 10px; }
+    .tap-result-value { margin-top: 4px; color: #27362e; font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .tap-test-area { margin-top: 23px; padding-top: 18px; border-top: 1px solid var(--line); text-align: left; }
+    .tap-test-heading { margin: 0 0 9px; color: #707b73; font-size: 10px; font-weight: 750; letter-spacing: .08em; }
+    .tap-test-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+    .tap-test-row .field { padding: 11px 12px; font-size: 12px; }
+    .tap-test-button { white-space: nowrap; border: 0; border-radius: 11px; padding: 0 14px; color: #fff; background: #263d31; font-size: 11px; font-weight: 750; }
+    .tap-test-button:hover { background: #172c21; }
+    .tap-dialog-actions { display: flex; justify-content: center; gap: 9px; margin-top: 14px; }
+    .tap-dialog-actions .secondary-action { min-width: 112px; }
+    .tap-dialog-actions .primary-action { width: auto; min-width: 112px; margin: 0; padding: 11px 17px; font-size: 12px; }
+    .tap-dialog-actions button:disabled, .tap-test-button:disabled { cursor: wait; opacity: .55; }
+    body.tap-open { overflow: hidden; }
+
     .hidden { display: none !important; }
 
     @media (max-width: 850px) {
       .app-shell { width: min(680px, calc(100% - 30px)); padding-top: 20px; }
       .layout { grid-template-columns: 1fr; }
-      .side-column { grid-template-columns: 1fr 1fr; align-items: start; }
+      .side-column { grid-template-columns: 1fr; align-items: start; }
       .settings-panel { margin-top: 0; grid-column: 1 / -1; }
     }
     @media (max-width: 560px) {
@@ -171,7 +269,7 @@
       .balance-value { font-size: 49px; }
       .balance-meta { max-width: 110px; }
       .card-id-value { font-size: 10px; }
-      .transaction-panel, .reader-panel, .history-panel, .settings-panel { padding: 19px; border-radius: 21px; }
+      .transaction-panel, .history-panel, .settings-panel { padding: 19px; border-radius: 21px; }
       .side-column { grid-template-columns: 1fr; }
       .settings-panel { grid-column: auto; }
       .field-row { grid-template-columns: 1fr; gap: 0; }
@@ -179,7 +277,15 @@
       .amount-chip { padding: 11px 4px; font-size: 12px; }
       .panel-heading { margin-bottom: 17px; }
       .mode-tab { font-size: 11px; }
-      .reader-actions { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .tap-overlay { padding: 0; align-items: stretch; }
+      .tap-dialog { width: 100%; max-height: 100dvh; min-height: 100dvh; border-radius: 0; padding: max(22px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; }
+      .tap-visual { width: 154px; height: 154px; margin: 22px auto 16px; }
+      .tap-core { width: 84px; height: 84px; }
+      .tap-test-area { margin-top: auto; padding-top: 17px; }
+      .tap-test-row { grid-template-columns: minmax(0,1fr); }
+      .tap-test-button { min-height: 43px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
   </style>
@@ -253,44 +359,17 @@
             <p class="field-hint" id="amountHint">選擇常用金額，或輸入自訂金額。每次交易範圍 HK$0.10 至 HK$10,000。</p>
           </div>
 
-          <div class="field-group" id="nameArea">
-            <label class="field-label" for="cardNameInput">持卡人姓名／備註（可選）</label>
-            <input class="field" id="cardNameInput" type="text" maxlength="60" autocomplete="off" placeholder="例如：測試卡 A">
-          </div>
           <div class="field-group" id="noteArea">
             <label class="field-label" for="noteInput">交易備註（可選）</label>
             <input class="field" id="noteInput" type="text" maxlength="100" autocomplete="off" placeholder="例如：搭車、午餐、測試">
           </div>
 
-          <button class="primary-action" id="manualTapButton" type="button">輸入卡號後模擬拍卡</button>
+          <button class="primary-action" id="prepareTapButton" type="button">準備拍卡</button>
           <p class="action-caption" id="actionCaption">此操作只更新本模擬系統的資料，不會進行真實付款。</p>
         </section>
       </section>
 
       <aside class="side-column">
-        <section class="panel reader-panel">
-          <div class="panel-heading">
-            <div>
-              <h2>讀卡器</h2>
-              <p>選擇 NFC、USB HID 或手動測試。</p>
-            </div>
-          </div>
-          <div class="reader-status" id="readerStatus">讀卡器尚未啟動。可先輸入測試卡號。</div>
-          <div class="reader-actions">
-            <button class="secondary-action" id="nfcButton" type="button">啟動 NFC 讀卡</button>
-            <button class="secondary-action" id="stopNfcButton" type="button" disabled>停止 NFC</button>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="uidInput">手動輸入卡號 UID</label>
-            <input class="field" id="uidInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="例如：04A1B2C3D4">
-          </div>
-          <div class="reader-actions">
-            <button class="secondary-action" id="tapUidButton" type="button">使用此卡號拍卡</button>
-            <button class="secondary-action" id="testCardButton" type="button">載入預設測試卡</button>
-          </div>
-          <p class="reader-note">USB HID 讀卡器需設定為鍵盤輸入模式，並以 Enter 作結尾；本頁需保持開啟及在前景。讀卡器快速輸入卡號時，系統會自動觸發拍卡。</p>
-        </section>
-
         <section class="panel history-panel">
           <div class="history-head">
             <h2>最近交易</h2>
@@ -325,6 +404,52 @@
     <p class="footer-note">Simulated Octopus System · 僅供學習及測試 · 不屬於香港八達通卡有限公司，亦不支援真實八達通付款。</p>
   </div>
 
+  <div class="tap-overlay" id="tapOverlay" aria-hidden="true">
+    <section class="tap-dialog" role="dialog" aria-modal="true" aria-labelledby="tapTitle">
+      <div class="tap-dialog-head">
+        <p class="tap-eyebrow">SIMULATED CONTACTLESS</p>
+        <button class="tap-close" id="tapCloseButton" type="button" aria-label="關閉拍卡介面">×</button>
+      </div>
+      <div class="tap-mode-pill" id="tapModeLabel">消費扣款</div>
+      <h2 id="tapTitle">請拍卡</h2>
+      <div class="tap-amount-label" id="tapAmountLabel">本次扣款金額</div>
+      <div class="tap-amount" id="tapAmount">HK$3.50</div>
+      <p class="tap-note hidden" id="tapNoteText"></p>
+
+      <div class="tap-visual waiting" id="tapVisual" aria-hidden="true">
+        <div class="tap-core" id="tapCoreText">NFC</div>
+      </div>
+      <p class="tap-status" id="tapStatusText">請拍卡</p>
+      <p class="tap-subtext" id="tapSubtext">請將卡片靠近感應位置，或使用 USB HID 讀卡器。</p>
+
+      <div class="tap-result hidden" id="tapResult" aria-live="polite">
+        <p class="tap-result-title" id="tapResultTitle">拍卡成功</p>
+        <div class="tap-result-grid">
+          <div>
+            <div class="tap-result-label">最新卡片餘額</div>
+            <div class="tap-result-value" id="tapResultBalance">HK$0.00</div>
+          </div>
+          <div>
+            <div class="tap-result-label">卡號 UID</div>
+            <div class="tap-result-value" id="tapResultUid">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tap-test-area">
+        <p class="tap-test-heading">測試模式</p>
+        <div class="tap-test-row">
+          <input class="field" id="tapTestUid" type="text" maxlength="80" autocomplete="off" spellcheck="false" value="SIM-TEST-0001" aria-label="測試卡 UID">
+          <button class="tap-test-button" id="tapTestButton" type="button">使用測試卡完成</button>
+        </div>
+      </div>
+      <div class="tap-dialog-actions">
+        <button class="secondary-action" id="tapCancelButton" type="button">取消</button>
+        <button class="primary-action hidden" id="tapCompleteButton" type="button">完成</button>
+      </div>
+    </section>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -349,6 +474,8 @@
         nfcController: null,
         lastNfcUid: '',
         lastNfcAt: 0,
+        tapSession: null,
+        tapCloseTimer: null,
         hidBuffer: '',
         hidLastKeyAt: 0,
         toastTimer: null,
@@ -463,16 +590,15 @@
 
       function setBusy(busy) {
         state.busy = busy;
-        $('manualTapButton').disabled = busy;
-        $('tapUidButton').disabled = busy;
-        $('testCardButton').disabled = busy;
+        $('tapTestButton').disabled = busy;
+        $('tapCancelButton').disabled = busy;
+        $('tapCloseButton').disabled = busy;
       }
 
       function setCurrentCard(uid, card) {
         state.currentUid = uid;
         $('currentUid').textContent = uid || '尚未拍卡';
         $('balanceValue').textContent = card ? money(card.balance) : '0.00';
-        $('cardNameInput').value = card && card.name ? card.name : $('cardNameInput').value;
         renderTransactions(uid);
       }
 
@@ -499,7 +625,7 @@
 
       function localOperation(action, payload) {
         const uid = payload.uid;
-        const name = String(payload.name || '').trim();
+        const name = '';
         let card = localCard(uid, false);
 
         if (action === 'getCard') {
@@ -638,39 +764,139 @@
         $('amountHint').textContent = state.mode === 'topup'
           ? '輸入需要增加的模擬餘額。每次增值上限 HK$10,000。'
           : '選擇常用金額，或輸入自訂金額。每次交易範圍 HK$0.10 至 HK$10,000。';
-        $('manualTapButton').textContent = state.mode === 'query' ? '輸入卡號後查詢／開卡' : (state.mode === 'topup' ? '輸入卡號後拍卡增值' : '輸入卡號後模擬拍卡');
+        $('prepareTapButton').textContent = '準備拍卡';
         $('actionCaption').textContent = state.mode === 'query'
           ? '新卡會自動建立模擬帳戶，初始餘額為 HK$0.00。'
           : '此操作只更新本模擬系統的資料，不會進行真實付款。';
       }
 
-      async function handleCard(uidValue, source = 'manual') {
+      function tapModeLabel(mode) {
+        return mode === 'topup' ? '卡片增值' : mode === 'query' ? '查詢／開卡' : '消費扣款';
+      }
+
+      function setTapVisual(kind) {
+        const visual = $('tapVisual');
+        visual.className = 'tap-visual' + (kind ? ' ' + kind : '');
+        $('tapCoreText').textContent = kind === 'success' ? '✓' : kind === 'error' ? '×' : 'NFC';
+      }
+
+      function setTapSubtext(message) {
+        if ($('tapSubtext')) $('tapSubtext').textContent = message;
+      }
+
+      function openTapOverlay() {
+        if (state.busy || state.tapSession) return;
+        let amount = 0;
+        if (state.mode !== 'query') {
+          try { amount = currentAmount(); }
+          catch (error) { showToast(error.message, 'error'); $('amountInput').focus(); return; }
+        }
+        const note = $('noteInput').value.trim();
+        state.tapSession = {
+          mode: state.mode,
+          amount,
+          note,
+          processing: false,
+          completed: false
+        };
+        clearTimeout(state.tapCloseTimer);
+        $('tapModeLabel').textContent = tapModeLabel(state.mode);
+        $('tapAmountLabel').textContent = state.mode === 'query' ? '本次操作' : (state.mode === 'topup' ? '本次增值金額' : '本次扣款金額');
+        $('tapAmount').textContent = state.mode === 'query' ? '查詢餘額' : `HK$${money(amount)}`;
+        $('tapNoteText').textContent = note ? `備註：${note}` : '';
+        $('tapNoteText').classList.toggle('hidden', !note);
+        $('tapTitle').textContent = '請拍卡';
+        $('tapStatusText').textContent = '請拍卡';
+        $('tapSubtext').textContent = '請將卡片靠近感應位置，或使用 USB HID 讀卡器。';
+        $('tapResult').className = 'tap-result hidden';
+        $('tapResultTitle').textContent = '';
+        $('tapResultBalance').textContent = '—';
+        $('tapResultUid').textContent = '—';
+        $('tapCancelButton').classList.remove('hidden');
+        $('tapCancelButton').textContent = '取消';
+        $('tapCancelButton').disabled = false;
+        $('tapCompleteButton').classList.add('hidden');
+        $('tapTestButton').disabled = false;
+        $('tapTestUid').value = TEST_UID;
+        setTapVisual('waiting');
+        $('tapOverlay').classList.add('open');
+        $('tapOverlay').setAttribute('aria-hidden', 'false');
+        document.body.classList.add('tap-open');
+        setStatus('', '待拍卡', '等待感應卡片');
+
+        // Web NFC requires a secure context and a user gesture. Opening this
+        // overlay is the user gesture used to start scanning automatically.
+        startNfc();
+      }
+
+      function closeTapOverlay() {
         if (state.busy) return;
+        const wasCompleted = !!(state.tapSession && state.tapSession.completed);
+        clearTimeout(state.tapCloseTimer);
+        state.tapCloseTimer = null;
+        stopNfc();
+        $('tapOverlay').classList.remove('open');
+        $('tapOverlay').setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('tap-open');
+        state.tapSession = null;
+        if (!wasCompleted) setStatus('', '待拍卡', '已取消拍卡');
+      }
+
+      function completeTapOverlay() {
+        closeTapOverlay();
+      }
+
+      function finishTapSession(result) {
+        const session = state.tapSession;
+        if (!session) return;
+        session.completed = true;
+        session.processing = false;
+        const succeeded = !!result.ok;
+        setTapVisual(succeeded ? 'success' : 'error');
+        $('tapTitle').textContent = succeeded ? '拍卡完成' : '交易未能完成';
+        $('tapStatusText').textContent = succeeded ? '成功' : '失敗';
+        setTapSubtext(result.message || (succeeded ? '交易資料已更新。' : '請檢查卡片及交易資料。'));
+        $('tapResult').className = 'tap-result ' + (succeeded ? 'success' : 'error');
+        $('tapResultTitle').textContent = result.title || (succeeded ? '操作成功' : '操作失敗');
+        $('tapResultBalance').textContent = result.card ? `HK$${money(result.card.balance)}` : '未能取得';
+        $('tapResultUid').textContent = result.uid || '—';
+        $('tapCancelButton').classList.add('hidden');
+        $('tapCompleteButton').classList.remove('hidden');
+        $('tapCompleteButton').disabled = false;
+        clearTimeout(state.tapCloseTimer);
+        state.tapCloseTimer = setTimeout(() => {
+          if (state.tapSession && state.tapSession.completed && !state.busy) closeTapOverlay();
+        }, 2000);
+      }
+
+      async function handleCard(uidValue, source = 'manual') {
+        const session = state.tapSession;
+        if (!session || state.busy || session.completed || session.processing) return;
         const uid = normalizeUid(uidValue);
         if (!validUid(uid)) {
           setStatus('error', '卡號格式不正確', '請檢查 UID');
           sound('error');
-          showToast('卡號需為 3 至 80 個英數字或 . _ : - 字元。', 'error');
+          finishTapSession({ ok: false, uid, title: '卡號格式不正確', message: '卡號需為 3 至 80 個英數字或 . _ : - 字元。' });
           return;
         }
 
+        session.processing = true;
         setBusy(true);
-        setStatus('processing', '處理中', source === 'nfc' ? 'NFC 讀卡' : source === 'hid' ? 'USB HID 讀卡' : '手動拍卡');
+        setTapVisual('processing');
+        $('tapTitle').textContent = '正在處理';
+        $('tapStatusText').textContent = '處理中';
+        setTapSubtext(source === 'nfc' ? '已讀取 NFC 標籤，正在處理交易。' : source === 'hid' ? '已接收讀卡器資料，正在處理交易。' : '正在處理測試卡交易。');
+        setStatus('processing', '處理中', source === 'nfc' ? 'NFC 感應' : source === 'hid' ? 'USB HID 感應' : '測試拍卡');
         try {
-          const name = $('cardNameInput').value.trim();
-          const note = $('noteInput').value.trim();
           let result;
-
-          if (state.mode === 'query') {
-            result = await apiRequest('getCard', { uid, name, note, autoOpen: true });
+          if (session.mode === 'query') {
+            result = await apiRequest('getCard', { uid, note: session.note, autoOpen: true });
           } else {
-            const amount = currentAmount();
             result = await apiRequest('transact', {
               uid,
-              name,
-              note,
-              type: state.mode === 'topup' ? 'TOPUP' : 'DEDUCT',
-              amount
+              note: session.note,
+              type: session.mode === 'topup' ? 'TOPUP' : 'DEDUCT',
+              amount: session.amount
             });
           }
 
@@ -682,35 +908,35 @@
             renderTransactions(uid);
           }
 
-          const sourceLabel = result.source === 'cloud' ? '雲端同步' : '本機記錄';
-          if (result.ok) {
-            if (state.mode === 'query') {
-              if (result.card) {
-                setStatus('success', '查詢成功', sourceLabel);
-                showToast(result.card.name ? `卡片：${result.card.name}，餘額 HK$${money(result.card.balance)}` : `目前餘額 HK$${money(result.card.balance)}`, 'success');
-              } else {
-                setStatus('error', '未能建立卡片', sourceLabel);
-                showToast('未能建立模擬卡片。', 'error');
-                sound('error');
-                return;
-              }
+          const sourceLabel = result.source === 'cloud' ? 'Google Sheets 雲端同步' : '本機 localStorage 記錄';
+          if (result.ok && result.card) {
+            let title;
+            if (session.mode === 'query') {
+              title = '卡片查詢成功';
+              setStatus('success', '查詢成功', sourceLabel);
+            } else if (session.mode === 'topup') {
+              title = '增值成功';
+              setStatus('success', '增值成功', sourceLabel);
             } else {
-              const verb = state.mode === 'topup' ? '增值成功' : '交易成功';
-              setStatus('success', verb, sourceLabel);
-              sound('success');
-              showToast(`${verb}。最新餘額 HK$${money(result.card.balance)}`, 'success');
+              title = '扣款成功';
+              setStatus('success', '交易成功', sourceLabel);
             }
+            sound('success');
+            showToast(`${title}。最新餘額 HK$${money(result.card.balance)}`, 'success');
+            finishTapSession({ ok: true, uid, card: result.card, title, message: sourceLabel });
           } else {
-            setStatus('error', result.error || '交易失敗', sourceLabel);
+            const errorMessage = result.error || '交易未能完成。';
+            setStatus('error', errorMessage, sourceLabel);
             sound('error');
-            showToast(result.error || '交易未能完成。', 'error');
+            showToast(errorMessage, 'error');
+            finishTapSession({ ok: false, uid, card: result.card || null, title: errorMessage, message: sourceLabel });
           }
-          $('uidInput').value = uid;
         } catch (error) {
           console.error(error);
           setStatus('error', '處理失敗', '請檢查設定及網絡');
           sound('error');
           showToast(error.message || '發生未知錯誤。', 'error');
+          finishTapSession({ ok: false, uid, card: null, title: '系統連線或處理錯誤', message: error.message || '請檢查設定及網絡。' });
         } finally {
           setBusy(false);
         }
@@ -728,42 +954,50 @@
       }
 
       async function startNfc() {
+        if (!state.tapSession || state.tapSession.completed) return;
         if (!('NDEFReader' in window)) {
-          setReaderFallback('此瀏覽器不支援 Web NFC。已切換至手動／USB HID 讀卡模式。', 'warn');
-          showToast('未支援 Web NFC，請使用手動輸入或 USB HID。');
+          setTapSubtext('此瀏覽器不支援 Web NFC；可使用 USB HID 讀卡器或下方測試卡。');
           return;
         }
         if (!window.isSecureContext) {
-          setReaderFallback('NFC 需要 HTTPS 安全連線。本機雙擊 HTML 不支援 NFC，已切換至手動／USB HID 模式。', 'warn');
-          showToast('請將網頁部署到 HTTPS 網址後再啟動 NFC。');
+          setTapSubtext('Web NFC 需要 HTTPS 安全連線；目前可使用 USB HID 或測試卡。');
           return;
         }
+        if (state.nfcReader && state.nfcController) return;
         try {
           state.nfcReader = new NDEFReader();
           state.nfcController = new AbortController();
           state.nfcReader.addEventListener('reading', event => {
+            if (!state.tapSession || state.tapSession.completed || state.busy) return;
             const uid = normalizeUid(event.serialNumber || '');
             if (!uid) {
-              setReaderFallback('已讀取 NFC 標籤，但此標籤沒有可用序號。請改用手動輸入或 HID。', 'warn');
+              setTapSubtext('此 NFC 標籤沒有可用序號。可改用 USB HID 或測試卡。');
               return;
             }
             const now = Date.now();
             if (uid === state.lastNfcUid && now - state.lastNfcAt < 1500) return;
             state.lastNfcUid = uid;
             state.lastNfcAt = now;
-            $('uidInput').value = uid;
             handleCard(uid, 'nfc');
           });
-          state.nfcReader.addEventListener('readingerror', () => setReaderFallback('無法讀取此 NFC 標籤。請確認標籤支援 NDEF，或改用測試卡號。', 'bad'));
+          state.nfcReader.addEventListener('readingerror', () => {
+            if (state.tapSession && !state.tapSession.completed) {
+              setTapSubtext('無法讀取此 NFC 標籤。請確認標籤支援 NDEF，或使用 USB HID／測試卡。');
+            }
+          });
           await state.nfcReader.scan({ signal: state.nfcController.signal });
-          $('nfcButton').disabled = true;
-          $('stopNfcButton').disabled = false;
-          setReaderFallback('NFC 讀卡已啟動。請將兼容的 NFC 標籤靠近手機背面。', 'good');
+          if (state.tapSession && !state.tapSession.completed) {
+            setTapSubtext('NFC 感應已啟動。請將兼容的 NFC 標籤靠近手機背面。');
+          }
         } catch (error) {
           console.error(error);
-          const message = error && error.name === 'NotAllowedError' ? 'NFC 權限被拒絕。請在瀏覽器允許 NFC 權限。' : `NFC 啟動失敗：${error.message || '讀卡器不可用'}`;
-          setReaderFallback(message + ' 可改用手動或 USB HID 模式。', 'bad');
-          showToast(message, 'error');
+          if (state.nfcController) state.nfcController.abort();
+          state.nfcController = null;
+          state.nfcReader = null;
+          const message = error && error.name === 'NotAllowedError'
+            ? 'NFC 權限未獲允許；可使用 USB HID 或下方測試卡。'
+            : 'NFC 未能啟動；可使用 USB HID 或下方測試卡。';
+          if (state.tapSession && !state.tapSession.completed) setTapSubtext(message);
         }
       }
 
@@ -771,17 +1005,6 @@
         if (state.nfcController) state.nfcController.abort();
         state.nfcController = null;
         state.nfcReader = null;
-        $('nfcButton').disabled = false;
-        $('stopNfcButton').disabled = true;
-        setReaderFallback('NFC 讀卡已停止。可使用手動輸入或 USB HID。', '');
-      }
-
-      function setReaderFallback(message, kind) {
-        const box = $('readerStatus');
-        box.className = 'reader-status' + (kind ? ' ' + kind : '');
-        box.textContent = message;
-        $('nfcButton').disabled = false;
-        $('stopNfcButton').disabled = !state.nfcController;
       }
 
       function isEditableTarget(target) {
@@ -791,7 +1014,14 @@
       }
 
       function handleHidKeydown(event) {
-        if (event.ctrlKey || event.altKey || event.metaKey || isEditableTarget(event.target)) return;
+        if (!state.tapSession || state.tapSession.completed || state.busy) {
+          state.hidBuffer = '';
+          return;
+        }
+        if (event.ctrlKey || event.altKey || event.metaKey || isEditableTarget(event.target)) {
+          state.hidBuffer = '';
+          return;
+        }
         const now = performance.now();
         const gap = now - state.hidLastKeyAt;
         if (gap > 90) state.hidBuffer = '';
@@ -802,7 +1032,6 @@
           state.hidBuffer = '';
           if (validUid(scanned)) {
             event.preventDefault();
-            $('uidInput').value = scanned;
             handleCard(scanned, 'hid');
           }
           return;
@@ -844,7 +1073,7 @@
           localStorage.setItem(STORAGE_KEYS.gasUrl, url);
           updateConnectionPill();
           showToast('Google Sheets 連線成功。', 'success');
-          setReaderFallback('Google Sheets 雲端資料庫已連線。', 'good');
+          if (state.tapSession) setTapSubtext('Google Sheets 雲端資料庫已連線。');
         } catch (error) {
           state.gasUrl = oldUrl;
           updateConnectionPill();
@@ -854,35 +1083,26 @@
 
       function setupEvents() {
         document.querySelectorAll('.mode-tab').forEach(button => button.addEventListener('click', () => {
+          if (state.tapSession) return;
           state.mode = button.dataset.mode;
           updateModeUi();
           setStatus('', '待拍卡', '已切換操作模式');
         }));
-        $('manualTapButton').addEventListener('click', () => {
-          const uid = $('uidInput').value.trim();
-          if (!uid) {
-            $('uidInput').focus();
-            showToast('請先輸入卡號 UID。');
-            return;
-          }
+        $('prepareTapButton').addEventListener('click', openTapOverlay);
+        $('tapTestButton').addEventListener('click', () => {
+          if (!state.tapSession || state.busy || state.tapSession.completed) return;
+          const uid = $('tapTestUid').value.trim() || TEST_UID;
           handleCard(uid, 'manual');
         });
-        $('tapUidButton').addEventListener('click', () => {
-          const uid = $('uidInput').value.trim();
-          if (!uid) {
-            $('uidInput').focus();
-            showToast('請先輸入卡號 UID。');
-            return;
-          }
-          handleCard(uid, 'manual');
+        $('tapCancelButton').addEventListener('click', closeTapOverlay);
+        $('tapCloseButton').addEventListener('click', closeTapOverlay);
+        $('tapCompleteButton').addEventListener('click', completeTapOverlay);
+        $('tapOverlay').addEventListener('click', event => {
+          if (event.target === $('tapOverlay') && !state.busy) closeTapOverlay();
         });
-        $('testCardButton').addEventListener('click', () => {
-          $('uidInput').value = TEST_UID;
-          $('cardNameInput').value = $('cardNameInput').value || '預設測試卡';
-          handleCard(TEST_UID, 'manual');
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && state.tapSession && !state.busy) closeTapOverlay();
         });
-        $('nfcButton').addEventListener('click', startNfc);
-        $('stopNfcButton').addEventListener('click', stopNfc);
         document.addEventListener('keydown', handleHidKeydown);
 
         $('settingsToggle').addEventListener('click', () => {
@@ -897,7 +1117,7 @@
             await testCloudConnection();
           } catch (error) {
             showToast(error.message || '連線測試失敗。', 'error');
-            setReaderFallback(error.message || '雲端連線失敗。', 'bad');
+            if (state.tapSession) setTapSubtext(error.message || '雲端連線失敗。');
           } finally {
             $('saveGasButton').disabled = false;
           }
@@ -907,13 +1127,13 @@
           localStorage.removeItem(STORAGE_KEYS.gasUrl);
           $('gasUrlInput').value = '';
           updateConnectionPill();
-          setReaderFallback('已清除雲端網址，現在使用本機 localStorage。', '');
+          if (state.tapSession) setTapSubtext('已清除雲端網址，現在使用本機 localStorage。');
           showToast('已切換至本機模式。');
         });
         window.addEventListener('online', updateConnectionPill);
         window.addEventListener('offline', () => {
           updateConnectionPill();
-          setReaderFallback('目前離線，交易會暫存在本機瀏覽器。', 'warn');
+          if (state.tapSession) setTapSubtext('目前離線，交易會暫存在本機瀏覽器。');
         });
       }
 
@@ -924,6 +1144,7 @@
           state.gasUrl = localStorage.getItem(STORAGE_KEYS.gasUrl) || DEFAULT_GAS_URL;
         } catch (_) { state.gasUrl = DEFAULT_GAS_URL; }
         $('gasUrlInput').value = state.gasUrl;
+        $('tapTestUid').value = TEST_UID;
         updateConnectionPill();
         updateClock();
         setInterval(updateClock, 1000);
@@ -931,15 +1152,6 @@
         setupEvents();
         updateModeUi();
         renderTransactions('');
-
-        if (!('NDEFReader' in window)) {
-          setReaderFallback('瀏覽器未提供 Web NFC。可使用 USB HID 讀卡器或手動測試卡號。', 'warn');
-        } else if (!window.isSecureContext) {
-          setReaderFallback('偵測到 Web NFC API，但目前不是 HTTPS 網頁。NFC 模式需要安全連線。', 'warn');
-        }
-        if (state.gasUrl && navigator.onLine) {
-          setReaderFallback('已設定雲端網址。按「儲存及測試連線」可確認部署是否有效。', '');
-        }
       }
 
       initialize();
