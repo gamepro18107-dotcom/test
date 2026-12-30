@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f2">
+  <title>Simulated Octopus｜模擬八達通系統</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f5f3;
+      --surface: #ffffff;
+      --surface-soft: #f8f9f7;
+      --ink: #171a18;
+      --muted: #727a75;
+      --line: #e7eae6;
+      --accent: #176b52;
+      --accent-dark: #10533f;
+      --accent-soft: #e8f3ee;
+      --danger: #b43a35;
+      --danger-soft: #fbefee;
+      --warning: #946419;
+      --warning-soft: #fbf4e7;
+      --shadow: 0 18px 50px rgba(22, 35, 28, .07), 0 2px 8px rgba(22, 35, 28, .035);
+      --radius-xl: 26px;
+      --radius-lg: 19px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--page); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--page);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(23, 107, 82, .18);
+      outline-offset: 2px;
+    }
+
+    .app-shell { width: min(1220px, calc(100% - 44px)); margin: 0 auto; padding: 28px 0 42px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .brand-mark {
+      width: 43px; height: 43px; border-radius: 14px; background: #173f32; color: #fff;
+      display: grid; place-items: center; font-size: 15px; font-weight: 800; letter-spacing: -.05em;
+      box-shadow: 0 7px 16px rgba(18, 65, 48, .18);
+    }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: -.025em; font-weight: 750; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .topbar-right { display: flex; align-items: center; gap: 13px; color: var(--muted); font-size: 12px; }
+    .clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .connection-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.7); color: #53615a; white-space: nowrap; }
+    .connection-dot { width: 7px; height: 7px; border-radius: 50%; background: #9aa39d; }
+    .connection-pill.cloud .connection-dot { background: #26815e; }
+    .connection-pill.local .connection-dot { background: #b68132; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(350px, .92fr); gap: 22px; align-items: start; }
+    .main-column, .side-column { display: grid; gap: 20px; min-width: 0; }
+    .panel { background: var(--surface); border: 1px solid rgba(220, 226, 220, .78); border-radius: var(--radius-xl); box-shadow: var(--shadow); }
+    .balance-panel { padding: 27px 29px 25px; overflow: hidden; position: relative; }
+    .balance-panel::after { content: ""; position: absolute; width: 230px; height: 230px; right: -100px; top: -120px; border-radius: 50%; background: radial-gradient(circle, rgba(55, 128, 94, .11), rgba(55,128,94,0)); pointer-events: none; }
+    .section-kicker { margin: 0 0 8px; color: var(--muted); font-size: 11px; letter-spacing: .13em; text-transform: uppercase; font-weight: 700; }
+    .balance-line { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; position: relative; z-index: 1; }
+    .balance-label { color: #5f6b64; font-size: 13px; }
+    .balance-value { margin: 9px 0 0; font-size: clamp(43px, 6vw, 63px); line-height: 1; font-weight: 750; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
+    .balance-value .currency { font-size: .52em; vertical-align: 13%; margin-right: 4px; letter-spacing: -.03em; }
+    .balance-meta { text-align: right; padding-bottom: 4px; }
+    .card-id-label { color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+    .card-id-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #313c35; font-size: 12px; overflow-wrap: anywhere; max-width: 170px; }
+    .balance-divider { height: 1px; background: var(--line); margin: 22px 0 17px; }
+    .balance-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .status-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .status-indicator { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #9aa39d; }
+    .status-indicator.success { background: #279268; box-shadow: 0 0 0 4px rgba(39,146,104,.11); }
+    .status-indicator.processing { background: #c58a2e; box-shadow: 0 0 0 4px rgba(197,138,46,.12); }
+    .status-indicator.error { background: #c54b45; box-shadow: 0 0 0 4px rgba(197,75,69,.1); }
+    .status-text { font-size: 13px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .last-updated { color: var(--muted); font-size: 11px; text-align: right; }
+
+    .transaction-panel { padding: 24px; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 21px; }
+    .panel-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.025em; }
+    .panel-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 5px; background: #f1f3f0; border-radius: 13px; margin-bottom: 22px; }
+    .mode-tab { border: 0; background: transparent; color: #67716b; padding: 11px 6px; border-radius: 10px; font-size: 12px; font-weight: 650; transition: .18s ease; }
+    .mode-tab.active { color: #163f31; background: #fff; box-shadow: 0 2px 7px rgba(22,35,28,.09); }
+    .field-label { display: block; margin-bottom: 9px; color: #4c5851; font-size: 12px; font-weight: 700; }
+    .amount-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .amount-chip { border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #26332c; padding: 12px 7px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; transition: .16s ease; }
+    .amount-chip.active { border-color: #2a765a; color: #15533d; background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(42,118,90,.08); }
+    .field { width: 100%; min-width: 0; border: 1px solid #dfe5df; border-radius: 12px; padding: 13px 14px; color: var(--ink); background: #fff; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+    .field::placeholder { color: #a2aaa4; }
+    .field:focus { border-color: #5e9b7f; box-shadow: 0 0 0 3px rgba(36,119,82,.09); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .field-group { min-width: 0; margin-top: 15px; }
+    .field-hint { margin: 7px 0 0; color: #89928c; font-size: 11px; line-height: 1.5; }
+    .amount-input-wrap { position: relative; }
+    .amount-input-wrap .currency-prefix { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #8a948d; font-size: 14px; pointer-events: none; }
+    .amount-input-wrap input { padding-left: 30px; }
+    .primary-action { width: 100%; border: 0; border-radius: 13px; padding: 15px 18px; margin-top: 20px; color: #fff; background: #176b52; font-size: 14px; font-weight: 750; box-shadow: 0 8px 17px rgba(23,107,82,.18); transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+    .primary-action:hover { background: var(--accent-dark); box-shadow: 0 10px 20px rgba(23,107,82,.22); }
+    .primary-action:active { transform: translateY(1px); }
+    .primary-action:disabled { cursor: wait; opacity: .65; }
+    .secondary-action { border: 1px solid var(--line); border-radius: 11px; background: #fff; color: #36423b; padding: 10px 13px; font-size: 12px; font-weight: 650; }
+    .secondary-action:hover { background: var(--surface-soft); }
+    .action-caption { margin: 11px 0 0; text-align: center; color: #8a938d; font-size: 10px; line-height: 1.55; }
+
+    .reader-panel, .history-panel, .settings-panel { padding: 22px 23px; }
+    .reader-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
+    .reader-status { min-height: 42px; padding: 11px 12px; border-radius: 11px; background: var(--surface-soft); color: #647069; font-size: 11px; line-height: 1.5; }
+    .reader-status.good { background: var(--accent-soft); color: #205b43; }
+    .reader-status.warn { background: var(--warning-soft); color: #805b1e; }
+    .reader-status.bad { background: var(--danger-soft); color: #9d3732; }
+    .reader-note { color: #8a938d; font-size: 10px; line-height: 1.6; margin: 12px 0 0; }
+    .recent-list { display: grid; gap: 0; }
+    .transaction-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 13px 0; border-bottom: 1px solid #eef0ed; }
+    .transaction-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .transaction-item:first-child { padding-top: 0; }
+    .transaction-title { color: #29362f; font-size: 12px; font-weight: 700; }
+    .transaction-subtitle { color: #929b95; font-size: 10px; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .transaction-amount { font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
+    .transaction-amount.positive { color: #237452; }
+    .transaction-amount.negative { color: #35423b; }
+    .empty-state { padding: 24px 8px; text-align: center; color: #9aa39d; font-size: 11px; }
+    .history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .history-head h2 { margin: 0; font-size: 16px; }
+    .history-head span { color: var(--muted); font-size: 10px; }
+
+    .settings-panel { margin-top: 20px; }
+    .settings-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: transparent; padding: 0; color: var(--ink); text-align: left; }
+    .settings-toggle strong { font-size: 14px; }
+    .settings-toggle span { color: var(--muted); font-size: 11px; }
+    .settings-content { display: none; margin-top: 19px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .settings-content.open { display: block; }
+    .settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .settings-note { color: #8b948e; font-size: 10px; line-height: 1.6; margin: 12px 0 0; }
+    .footer-note { margin: 22px 4px 0; color: #9aa29c; font-size: 10px; line-height: 1.6; text-align: center; }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translate(-50%, 18px); opacity: 0; pointer-events: none;
+      max-width: min(520px, calc(100% - 32px)); padding: 13px 17px; border-radius: 12px; color: #fff; background: #24332b;
+      box-shadow: 0 12px 30px rgba(0,0,0,.17); font-size: 12px; line-height: 1.5; transition: .22s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: #8e3430; }
+    .toast.success { background: #205d43; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 850px) {
+      .app-shell { width: min(680px, calc(100% - 30px)); padding-top: 20px; }
+      .layout { grid-template-columns: 1fr; }
+      .side-column { grid-template-columns: 1fr 1fr; align-items: start; }
+      .settings-panel { margin-top: 0; grid-column: 1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .app-shell { width: calc(100% - 22px); padding: 14px 0 28px; }
+      .topbar { align-items: flex-start; margin-bottom: 17px; }
+      .brand-mark { width: 39px; height: 39px; border-radius: 12px; }
+      .brand h1 { font-size: 15px; }
+      .brand p { font-size: 9px; }
+      .topbar-right { flex-direction: column-reverse; align-items: flex-end; gap: 7px; font-size: 10px; }
+      .connection-pill { padding: 6px 9px; }
+      .balance-panel { padding: 22px 20px 19px; border-radius: 22px; }
+      .balance-value { font-size: 49px; }
+      .balance-meta { max-width: 110px; }
+      .card-id-value { font-size: 10px; }
+      .transaction-panel, .reader-panel, .history-panel, .settings-panel { padding: 19px; border-radius: 21px; }
+      .side-column { grid-template-columns: 1fr; }
+      .settings-panel { grid-column: auto; }
+      .field-row { grid-template-columns: 1fr; gap: 0; }
+      .amount-presets { gap: 6px; }
+      .amount-chip { padding: 11px 4px; font-size: 12px; }
+      .panel-heading { margin-bottom: 17px; }
+      .mode-tab { font-size: 11px; }
+      .reader-actions { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SO</div>
+        <div>
+          <h1>模擬八達通系統</h1>
+          <p>SIMULATED OCTOPUS SYSTEM</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="connection-pill local" id="connectionPill"><span class="connection-dot"></span><span id="connectionText">本機模式</span></div>
+        <div class="clock" id="liveClock">--:--:--</div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="main-column">
+        <section class="panel balance-panel" aria-label="卡片餘額及系統狀態">
+          <p class="section-kicker">CARD OVERVIEW</p>
+          <div class="balance-line">
+            <div>
+              <div class="balance-label">目前卡片餘額</div>
+              <div class="balance-value"><span class="currency">HK$</span><span id="balanceValue">0.00</span></div>
+            </div>
+            <div class="balance-meta">
+              <div class="card-id-label">目前卡號 UID</div>
+              <div class="card-id-value" id="currentUid">尚未拍卡</div>
+            </div>
+          </div>
+          <div class="balance-divider"></div>
+          <div class="balance-bottom">
+            <div class="status-wrap">
+              <span class="status-indicator" id="statusIndicator"></span>
+              <span class="status-text" id="statusText">待拍卡</span>
+            </div>
+            <div class="last-updated" id="updatedText">等待讀卡</div>
+          </div>
+        </section>
+
+        <section class="panel transaction-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>交易操作</h2>
+              <p>選擇操作模式及金額，然後拍卡執行。</p>
+            </div>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="交易模式">
+            <button class="mode-tab active" type="button" data-mode="deduct" role="tab" aria-selected="true">扣款</button>
+            <button class="mode-tab" type="button" data-mode="topup" role="tab" aria-selected="false">增值</button>
+            <button class="mode-tab" type="button" data-mode="query" role="tab" aria-selected="false">查詢／開卡</button>
+          </div>
+
+          <div id="amountArea">
+            <label class="field-label" for="amountInput" id="amountLabel">扣款金額</label>
+            <div class="amount-presets" id="amountPresets">
+              <button class="amount-chip active" type="button" data-amount="3.5">$3.5</button>
+              <button class="amount-chip" type="button" data-amount="5">$5.0</button>
+              <button class="amount-chip" type="button" data-amount="12.8">$12.8</button>
+              <button class="amount-chip" type="button" data-amount="20">$20</button>
+            </div>
+            <div class="amount-input-wrap">
+              <span class="currency-prefix">HK$</span>
+              <input class="field" id="amountInput" type="number" inputmode="decimal" min="0.1" max="10000" step="0.1" value="3.5" placeholder="輸入金額">
+            </div>
+            <p class="field-hint" id="amountHint">選擇常用金額，或輸入自訂金額。每次交易範圍 HK$0.10 至 HK$10,000。</p>
+          </div>
+
+          <div class="field-group" id="nameArea">
+            <label class="field-label" for="cardNameInput">持卡人姓名／備註（可選）</label>
+            <input class="field" id="cardNameInput" type="text" maxlength="60" autocomplete="off" placeholder="例如：測試卡 A">
+          </div>
+          <div class="field-group" id="noteArea">
+            <label class="field-label" for="noteInput">交易備註（可選）</label>
+            <input class="field" id="noteInput" type="text" maxlength="100" autocomplete="off" placeholder="例如：搭車、午餐、測試">
+          </div>
+
+          <button class="primary-action" id="manualTapButton" type="button">輸入卡號後模擬拍卡</button>
+          <p class="action-caption" id="actionCaption">此操作只更新本模擬系統的資料，不會進行真實付款。</p>
+        </section>
+      </section>
+
+      <aside class="side-column">
+        <section class="panel reader-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>讀卡器</h2>
+              <p>選擇 NFC、USB HID 或手動測試。</p>
+            </div>
+          </div>
+          <div class="reader-status" id="readerStatus">讀卡器尚未啟動。可先輸入測試卡號。</div>
+          <div class="reader-actions">
+            <button class="secondary-action" id="nfcButton" type="button">啟動 NFC 讀卡</button>
+            <button class="secondary-action" id="stopNfcButton" type="button" disabled>停止 NFC</button>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="uidInput">手動輸入卡號 UID</label>
+            <input class="field" id="uidInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="例如：04A1B2C3D4">
+          </div>
+          <div class="reader-actions">
+            <button class="secondary-action" id="tapUidButton" type="button">使用此卡號拍卡</button>
+            <button class="secondary-action" id="testCardButton" type="button">載入預設測試卡</button>
+          </div>
+          <p class="reader-note">USB HID 讀卡器需設定為鍵盤輸入模式，並以 Enter 作結尾；本頁需保持開啟及在前景。讀卡器快速輸入卡號時，系統會自動觸發拍卡。</p>
+        </section>
+
+        <section class="panel history-panel">
+          <div class="history-head">
+            <h2>最近交易</h2>
+            <span id="historyCount">0 筆紀錄</span>
+          </div>
+          <div class="recent-list" id="recentTransactions">
+            <div class="empty-state">尚未有交易紀錄</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="panel settings-panel">
+      <button class="settings-toggle" id="settingsToggle" type="button" aria-expanded="false">
+        <strong>雲端資料庫設定</strong>
+        <span id="settingsToggleText">展開設定</span>
+      </button>
+      <div class="settings-content" id="settingsContent">
+        <div class="field-group" style="margin-top:0">
+          <label class="field-label" for="gasUrlInput">Google Apps Script Web App URL</label>
+          <input class="field" id="gasUrlInput" type="url" inputmode="url" autocomplete="url" placeholder="https://script.google.com/macros/s/.../exec">
+          <p class="field-hint">請貼上以 /exec 結尾的正式部署網址。留空時使用本機 localStorage。</p>
+        </div>
+        <div class="settings-actions">
+          <button class="secondary-action" id="saveGasButton" type="button">儲存及測試連線</button>
+          <button class="secondary-action" id="clearGasButton" type="button">清除雲端網址</button>
+        </div>
+        <p class="settings-note">本機模式資料只保存在目前瀏覽器及裝置。切換雲端模式後，雲端與本機資料不會自動合併。請勿將真實付款卡資料或敏感個人資料放入此測試系統。</p>
+      </div>
+    </section>
+
+    <p class="footer-note">Simulated Octopus System · 僅供學習及測試 · 不屬於香港八達通卡有限公司，亦不支援真實八達通付款。</p>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        db: 'simOctopus.db.v1',
+        gasUrl: 'simOctopus.gasUrl.v1'
+      };
+      const MAX_AMOUNT = 10000;
+      const TEST_UID = 'SIM-TEST-0001';
+      // User-provided Google Apps Script Web App endpoint (can be changed in Settings).
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxX8XF5GQOE1gyVN5XnX6QjmJoLwG8Jf8V7etPMAK7K06XRrgmcPEJXHEwryawf0ivS2g/exec';
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        mode: 'deduct',
+        selectedAmount: 3.5,
+        currentUid: '',
+        nfcReader: null,
+        nfcController: null,
+        lastNfcUid: '',
+        lastNfcAt: 0,
+        hidBuffer: '',
+        hidLastKeyAt: 0,
+        toastTimer: null,
+        busy: false,
+        db: { cards: {}, transactions: [] },
+        gasUrl: ''
+      };
+
+      function loadLocalDb() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.db);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.db = {
+              cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : {},
+              transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+            };
+          }
+        } catch (error) {
+          console.warn('Local database could not be loaded:', error);
+          state.db = { cards: {}, transactions: [] };
+        }
+      }
+
+      function saveLocalDb() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.db, JSON.stringify(state.db));
+        } catch (error) {
+          console.warn('Local database could not be saved:', error);
+          showToast('本機儲存空間不足，資料未能保存。', 'error');
+        }
+      }
+
+      function money(value) {
+        const n = Number(value);
+        return Number.isFinite(n) ? n.toFixed(2) : '0.00';
+      }
+
+      function normalizeUid(value) {
+        return String(value || '').trim().replace(/\s+/g, '').toUpperCase();
+      }
+
+      function validUid(uid) {
+        return typeof uid === 'string' && uid.length >= 3 && uid.length <= 80 && /^[A-Z0-9._:-]+$/.test(uid);
+      }
+
+      function getDataMode() {
+        if (!state.gasUrl) return 'local';
+        if (!navigator.onLine) return 'local';
+        return 'cloud';
+      }
+
+      function updateConnectionPill() {
+        const mode = getDataMode();
+        const pill = $('connectionPill');
+        pill.classList.toggle('cloud', mode === 'cloud');
+        pill.classList.toggle('local', mode === 'local');
+        $('connectionText').textContent = mode === 'cloud' ? 'Google Sheets 雲端' : '本機模式';
+      }
+
+      function setStatus(kind, text, detail) {
+        const indicator = $('statusIndicator');
+        indicator.className = 'status-indicator' + (kind ? ' ' + kind : '');
+        $('statusText').textContent = text;
+        if (detail !== undefined) $('updatedText').textContent = detail;
+      }
+
+      function showToast(message, kind = '') {
+        const toast = $('toast');
+        toast.textContent = message;
+        toast.className = 'toast show' + (kind ? ' ' + kind : '');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => toast.classList.remove('show'), 3100);
+      }
+
+      function sound(type) {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          const context = new AudioContextClass();
+          const now = context.currentTime;
+          const notes = type === 'success'
+            ? [{ f: 1180, t: 0, d: .13, v: .12 }]
+            : [{ f: 760, t: 0, d: .075, v: .1 }, { f: 620, t: .105, d: .075, v: .1 }, { f: 500, t: .21, d: .085, v: .1 }];
+          notes.forEach(note => {
+            const oscillator = context.createOscillator();
+            const gain = context.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(note.f, now + note.t);
+            gain.gain.setValueAtTime(0.0001, now + note.t);
+            gain.gain.exponentialRampToValueAtTime(note.v, now + note.t + .012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + note.t + note.d);
+            oscillator.connect(gain);
+            gain.connect(context.destination);
+            oscillator.start(now + note.t);
+            oscillator.stop(now + note.t + note.d + .02);
+          });
+          setTimeout(() => context.close().catch(() => {}), 700);
+        } catch (error) {
+          console.debug('Audio feedback unavailable:', error);
+        }
+      }
+
+      function updateClock() {
+        const now = new Date();
+        $('liveClock').textContent = new Intl.DateTimeFormat('zh-HK', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        }).format(now);
+      }
+
+      function setBusy(busy) {
+        state.busy = busy;
+        $('manualTapButton').disabled = busy;
+        $('tapUidButton').disabled = busy;
+        $('testCardButton').disabled = busy;
+      }
+
+      function setCurrentCard(uid, card) {
+        state.currentUid = uid;
+        $('currentUid').textContent = uid || '尚未拍卡';
+        $('balanceValue').textContent = card ? money(card.balance) : '0.00';
+        $('cardNameInput').value = card && card.name ? card.name : $('cardNameInput').value;
+        renderTransactions(uid);
+      }
+
+      function localCard(uid, create = false, name = '') {
+        let card = state.db.cards[uid];
+        if (!card && create) {
+          card = { uid, name: String(name || '').trim(), balance: 0, updatedAt: new Date().toISOString() };
+          state.db.cards[uid] = card;
+          saveLocalDb();
+        }
+        return card || null;
+      }
+
+      function addLocalTransaction(uid, type, amount, balanceAfter, note = '') {
+        const transaction = {
+          timestamp: new Date().toISOString(), uid, type, amount: Number(amount) || 0,
+          balanceAfter: Number(balanceAfter) || 0, note: String(note || '').slice(0, 100)
+        };
+        state.db.transactions.unshift(transaction);
+        if (state.db.transactions.length > 500) state.db.transactions.length = 500;
+        saveLocalDb();
+        return transaction;
+      }
+
+      function localOperation(action, payload) {
+        const uid = payload.uid;
+        const name = String(payload.name || '').trim();
+        let card = localCard(uid, false);
+
+        if (action === 'getCard') {
+          if (!card && payload.autoOpen) card = localCard(uid, true, name);
+          if (card && name) {
+            card.name = name;
+            card.updatedAt = new Date().toISOString();
+            saveLocalDb();
+          }
+          if (card) addLocalTransaction(uid, 'QUERY', 0, card.balance, payload.note || '查詢餘額');
+          return { ok: true, card: card ? { ...card } : null, transactions: state.db.transactions.filter(t => t.uid === uid).slice(0, 12) };
+        }
+
+        if (action === 'transact') {
+          if (!card) card = localCard(uid, true, name);
+          if (name) card.name = name;
+          const amount = Number(payload.amount);
+          const note = String(payload.note || '').trim();
+          if (!Number.isFinite(amount) || amount < 0.1 || amount > MAX_AMOUNT) {
+            return { ok: false, error: '金額無效，請輸入 HK$0.10 至 HK$10,000。', card: { ...card } };
+          }
+          let transactionType = payload.type;
+          if (transactionType === 'DEDUCT') {
+            if (card.balance + 0.000001 < amount) {
+              addLocalTransaction(uid, 'DECLINED', amount, card.balance, note || '餘額不足');
+              saveLocalDb();
+              return { ok: false, error: '餘額不足，交易已拒絕。', card: { ...card }, transactions: state.db.transactions.filter(t => t.uid === uid).slice(0, 12) };
+            }
+            card.balance = Math.round((card.balance - amount) * 100) / 100;
+          } else if (transactionType === 'TOPUP') {
+            card.balance = Math.round((card.balance + amount) * 100) / 100;
+          } else {
+            return { ok: false, error: '不支援的交易類型。', card: { ...card } };
+          }
+          card.updatedAt = new Date().toISOString();
+          state.db.cards[uid] = card;
+          addLocalTransaction(uid, transactionType, amount, card.balance, note);
+          saveLocalDb();
+          return { ok: true, card: { ...card }, transactions: state.db.transactions.filter(t => t.uid === uid).slice(0, 12) };
+        }
+
+        if (action === 'register') {
+          if (!card) card = localCard(uid, true, name);
+          if (name) card.name = name;
+          card.updatedAt = new Date().toISOString();
+          saveLocalDb();
+          return { ok: true, card: { ...card }, transactions: state.db.transactions.filter(t => t.uid === uid).slice(0, 12) };
+        }
+        return { ok: false, error: '未知操作。' };
+      }
+
+      async function apiRequest(action, payload = {}) {
+        const useLocal = !state.gasUrl || !navigator.onLine;
+        if (useLocal) {
+          updateConnectionPill();
+          return { ...localOperation(action, payload), source: 'local' };
+        }
+
+        const body = { action, ...payload, clientTime: new Date().toISOString() };
+        let response;
+        try {
+          response = await fetch(state.gasUrl, {
+            method: 'POST',
+            mode: 'cors',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(body)
+          });
+        } catch (error) {
+          if (!navigator.onLine) {
+            updateConnectionPill();
+            return { ...localOperation(action, payload), source: 'local' };
+          }
+          throw new Error('雲端連線失敗。請檢查 Web App 網址及部署權限；為免重複記帳，今次不會自動改寫本機資料。');
+        }
+
+        let result;
+        try {
+          result = await response.json();
+        } catch (error) {
+          throw new Error('雲端沒有回傳有效 JSON。請檢查 Apps Script 程式及部署版本，暫時不要重複提交交易。');
+        }
+        if (!response.ok || !result || result.ok !== true && result.ok !== false) {
+          throw new Error(result && result.error ? result.error : '雲端伺服器回應異常。');
+        }
+        updateConnectionPill();
+        return { ...result, source: 'cloud' };
+      }
+
+      function renderTransactions(uid) {
+        const list = $('recentTransactions');
+        const items = uid ? state.db.transactions.filter(t => t.uid === uid).slice(0, 6) : state.db.transactions.slice(0, 6);
+        $('historyCount').textContent = `${items.length} 筆紀錄`;
+        if (!items.length) {
+          list.innerHTML = '<div class="empty-state">尚未有交易紀錄</div>';
+          return;
+        }
+        list.innerHTML = items.map(item => {
+          const typeText = ({ DEDUCT: '消費扣款', TOPUP: '增值', QUERY: '餘額查詢', DECLINED: '交易被拒絕' })[item.type] || item.type || '交易';
+          const amount = Number(item.amount) || 0;
+          const positive = item.type === 'TOPUP';
+          const prefix = item.type === 'DEDUCT' || item.type === 'DECLINED' ? '−' : (positive ? '+' : '');
+          const time = formatTimestamp(item.timestamp);
+          return `<div class="transaction-item"><div><div class="transaction-title">${escapeHtml(typeText)}</div><div class="transaction-subtitle">${escapeHtml(time)}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div></div><div class="transaction-amount ${positive ? 'positive' : 'negative'}">${prefix}HK$${money(amount)}</div></div>`;
+        }).join('');
+      }
+
+      function formatTimestamp(value) {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return String(value || '');
+        return new Intl.DateTimeFormat('zh-HK', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+      }
+
+      function currentAmount() {
+        const amount = Number($('amountInput').value);
+        if (!Number.isFinite(amount) || amount < 0.1 || amount > MAX_AMOUNT) {
+          throw new Error(`請輸入有效金額（HK$0.10 至 HK$${MAX_AMOUNT.toLocaleString('en-HK')}）。`);
+        }
+        return Math.round(amount * 100) / 100;
+      }
+
+      function updateModeUi() {
+        document.querySelectorAll('.mode-tab').forEach(button => {
+          const active = button.dataset.mode === state.mode;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        const isQuery = state.mode === 'query';
+        $('amountArea').classList.toggle('hidden', isQuery);
+        $('noteArea').classList.toggle('hidden', false);
+        $('amountLabel').textContent = state.mode === 'topup' ? '增值金額' : '扣款金額';
+        $('amountHint').textContent = state.mode === 'topup'
+          ? '輸入需要增加的模擬餘額。每次增值上限 HK$10,000。'
+          : '選擇常用金額，或輸入自訂金額。每次交易範圍 HK$0.10 至 HK$10,000。';
+        $('manualTapButton').textContent = state.mode === 'query' ? '輸入卡號後查詢／開卡' : (state.mode === 'topup' ? '輸入卡號後拍卡增值' : '輸入卡號後模擬拍卡');
+        $('actionCaption').textContent = state.mode === 'query'
+          ? '新卡會自動建立模擬帳戶，初始餘額為 HK$0.00。'
+          : '此操作只更新本模擬系統的資料，不會進行真實付款。';
+      }
+
+      async function handleCard(uidValue, source = 'manual') {
+        if (state.busy) return;
+        const uid = normalizeUid(uidValue);
+        if (!validUid(uid)) {
+          setStatus('error', '卡號格式不正確', '請檢查 UID');
+          sound('error');
+          showToast('卡號需為 3 至 80 個英數字或 . _ : - 字元。', 'error');
+          return;
+        }
+
+        setBusy(true);
+        setStatus('processing', '處理中', source === 'nfc' ? 'NFC 讀卡' : source === 'hid' ? 'USB HID 讀卡' : '手動拍卡');
+        try {
+          const name = $('cardNameInput').value.trim();
+          const note = $('noteInput').value.trim();
+          let result;
+
+          if (state.mode === 'query') {
+            result = await apiRequest('getCard', { uid, name, note, autoOpen: true });
+          } else {
+            const amount = currentAmount();
+            result = await apiRequest('transact', {
+              uid,
+              name,
+              note,
+              type: state.mode === 'topup' ? 'TOPUP' : 'DEDUCT',
+              amount
+            });
+          }
+
+          if (result.card) setCurrentCard(uid, result.card);
+          if (result.transactions && result.source === 'cloud') {
+            state.db.transactions = state.db.transactions.filter(t => t.uid !== uid).concat(result.transactions.map(fromApiTransaction));
+            renderTransactions(uid);
+          } else if (result.source === 'local') {
+            renderTransactions(uid);
+          }
+
+          const sourceLabel = result.source === 'cloud' ? '雲端同步' : '本機記錄';
+          if (result.ok) {
+            if (state.mode === 'query') {
+              if (result.card) {
+                setStatus('success', '查詢成功', sourceLabel);
+                showToast(result.card.name ? `卡片：${result.card.name}，餘額 HK$${money(result.card.balance)}` : `目前餘額 HK$${money(result.card.balance)}`, 'success');
+              } else {
+                setStatus('error', '未能建立卡片', sourceLabel);
+                showToast('未能建立模擬卡片。', 'error');
+                sound('error');
+                return;
+              }
+            } else {
+              const verb = state.mode === 'topup' ? '增值成功' : '交易成功';
+              setStatus('success', verb, sourceLabel);
+              sound('success');
+              showToast(`${verb}。最新餘額 HK$${money(result.card.balance)}`, 'success');
+            }
+          } else {
+            setStatus('error', result.error || '交易失敗', sourceLabel);
+            sound('error');
+            showToast(result.error || '交易未能完成。', 'error');
+          }
+          $('uidInput').value = uid;
+        } catch (error) {
+          console.error(error);
+          setStatus('error', '處理失敗', '請檢查設定及網絡');
+          sound('error');
+          showToast(error.message || '發生未知錯誤。', 'error');
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function fromApiTransaction(item) {
+        return {
+          timestamp: item.timestamp || item.Timestamp || new Date().toISOString(),
+          uid: item.uid || item.UID || state.currentUid,
+          type: item.type || item.Type || 'QUERY',
+          amount: Number(item.amount ?? item.Amount ?? 0),
+          balanceAfter: Number(item.balanceAfter ?? item.BalanceAfter ?? 0),
+          note: item.note || item.Note || ''
+        };
+      }
+
+      async function startNfc() {
+        if (!('NDEFReader' in window)) {
+          setReaderFallback('此瀏覽器不支援 Web NFC。已切換至手動／USB HID 讀卡模式。', 'warn');
+          showToast('未支援 Web NFC，請使用手動輸入或 USB HID。');
+          return;
+        }
+        if (!window.isSecureContext) {
+          setReaderFallback('NFC 需要 HTTPS 安全連線。本機雙擊 HTML 不支援 NFC，已切換至手動／USB HID 模式。', 'warn');
+          showToast('請將網頁部署到 HTTPS 網址後再啟動 NFC。');
+          return;
+        }
+        try {
+          state.nfcReader = new NDEFReader();
+          state.nfcController = new AbortController();
+          state.nfcReader.addEventListener('reading', event => {
+            const uid = normalizeUid(event.serialNumber || '');
+            if (!uid) {
+              setReaderFallback('已讀取 NFC 標籤，但此標籤沒有可用序號。請改用手動輸入或 HID。', 'warn');
+              return;
+            }
+            const now = Date.now();
+            if (uid === state.lastNfcUid && now - state.lastNfcAt < 1500) return;
+            state.lastNfcUid = uid;
+            state.lastNfcAt = now;
+            $('uidInput').value = uid;
+            handleCard(uid, 'nfc');
+          });
+          state.nfcReader.addEventListener('readingerror', () => setReaderFallback('無法讀取此 NFC 標籤。請確認標籤支援 NDEF，或改用測試卡號。', 'bad'));
+          await state.nfcReader.scan({ signal: state.nfcController.signal });
+          $('nfcButton').disabled = true;
+          $('stopNfcButton').disabled = false;
+          setReaderFallback('NFC 讀卡已啟動。請將兼容的 NFC 標籤靠近手機背面。', 'good');
+        } catch (error) {
+          console.error(error);
+          const message = error && error.name === 'NotAllowedError' ? 'NFC 權限被拒絕。請在瀏覽器允許 NFC 權限。' : `NFC 啟動失敗：${error.message || '讀卡器不可用'}`;
+          setReaderFallback(message + ' 可改用手動或 USB HID 模式。', 'bad');
+          showToast(message, 'error');
+        }
+      }
+
+      function stopNfc() {
+        if (state.nfcController) state.nfcController.abort();
+        state.nfcController = null;
+        state.nfcReader = null;
+        $('nfcButton').disabled = false;
+        $('stopNfcButton').disabled = true;
+        setReaderFallback('NFC 讀卡已停止。可使用手動輸入或 USB HID。', '');
+      }
+
+      function setReaderFallback(message, kind) {
+        const box = $('readerStatus');
+        box.className = 'reader-status' + (kind ? ' ' + kind : '');
+        box.textContent = message;
+        $('nfcButton').disabled = false;
+        $('stopNfcButton').disabled = !state.nfcController;
+      }
+
+      function isEditableTarget(target) {
+        if (!target) return false;
+        const tag = target.tagName;
+        return target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      }
+
+      function handleHidKeydown(event) {
+        if (event.ctrlKey || event.altKey || event.metaKey || isEditableTarget(event.target)) return;
+        const now = performance.now();
+        const gap = now - state.hidLastKeyAt;
+        if (gap > 90) state.hidBuffer = '';
+        state.hidLastKeyAt = now;
+
+        if (event.key === 'Enter') {
+          const scanned = normalizeUid(state.hidBuffer);
+          state.hidBuffer = '';
+          if (validUid(scanned)) {
+            event.preventDefault();
+            $('uidInput').value = scanned;
+            handleCard(scanned, 'hid');
+          }
+          return;
+        }
+        if (event.key === 'Backspace') {
+          state.hidBuffer = state.hidBuffer.slice(0, -1);
+          return;
+        }
+        if (event.key.length === 1 && /^[a-zA-Z0-9._:-]$/.test(event.key)) {
+          if (state.hidBuffer.length < 80) state.hidBuffer += event.key;
+        }
+      }
+
+      function configureAmountChips() {
+        document.querySelectorAll('.amount-chip').forEach(button => {
+          button.addEventListener('click', () => {
+            const amount = Number(button.dataset.amount);
+            state.selectedAmount = amount;
+            $('amountInput').value = String(amount);
+            document.querySelectorAll('.amount-chip').forEach(chip => chip.classList.toggle('active', chip === button));
+          });
+        });
+        $('amountInput').addEventListener('input', () => {
+          document.querySelectorAll('.amount-chip').forEach(chip => chip.classList.toggle('active', Number(chip.dataset.amount) === Number($('amountInput').value)));
+        });
+      }
+
+      async function testCloudConnection() {
+        const url = $('gasUrlInput').value.trim();
+        if (!url) throw new Error('請先輸入 Google Apps Script Web App URL。');
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[^\s]+\/exec(?:\?.*)?$/.test(url)) {
+          throw new Error('網址格式不正確。請使用以 https://script.google.com/macros/s/ 開頭、以 /exec 結尾的正式部署網址。');
+        }
+        const oldUrl = state.gasUrl;
+        state.gasUrl = url;
+        try {
+          const result = await apiRequest('ping', {});
+          if (!result.ok) throw new Error(result.error || '連線測試失敗。');
+          localStorage.setItem(STORAGE_KEYS.gasUrl, url);
+          updateConnectionPill();
+          showToast('Google Sheets 連線成功。', 'success');
+          setReaderFallback('Google Sheets 雲端資料庫已連線。', 'good');
+        } catch (error) {
+          state.gasUrl = oldUrl;
+          updateConnectionPill();
+          throw error;
+        }
+      }
+
+      function setupEvents() {
+        document.querySelectorAll('.mode-tab').forEach(button => button.addEventListener('click', () => {
+          state.mode = button.dataset.mode;
+          updateModeUi();
+          setStatus('', '待拍卡', '已切換操作模式');
+        }));
+        $('manualTapButton').addEventListener('click', () => {
+          const uid = $('uidInput').value.trim();
+          if (!uid) {
+            $('uidInput').focus();
+            showToast('請先輸入卡號 UID。');
+            return;
+          }
+          handleCard(uid, 'manual');
+        });
+        $('tapUidButton').addEventListener('click', () => {
+          const uid = $('uidInput').value.trim();
+          if (!uid) {
+            $('uidInput').focus();
+            showToast('請先輸入卡號 UID。');
+            return;
+          }
+          handleCard(uid, 'manual');
+        });
+        $('testCardButton').addEventListener('click', () => {
+          $('uidInput').value = TEST_UID;
+          $('cardNameInput').value = $('cardNameInput').value || '預設測試卡';
+          handleCard(TEST_UID, 'manual');
+        });
+        $('nfcButton').addEventListener('click', startNfc);
+        $('stopNfcButton').addEventListener('click', stopNfc);
+        document.addEventListener('keydown', handleHidKeydown);
+
+        $('settingsToggle').addEventListener('click', () => {
+          const content = $('settingsContent');
+          const open = content.classList.toggle('open');
+          $('settingsToggle').setAttribute('aria-expanded', String(open));
+          $('settingsToggleText').textContent = open ? '收起設定' : '展開設定';
+        });
+        $('saveGasButton').addEventListener('click', async () => {
+          $('saveGasButton').disabled = true;
+          try {
+            await testCloudConnection();
+          } catch (error) {
+            showToast(error.message || '連線測試失敗。', 'error');
+            setReaderFallback(error.message || '雲端連線失敗。', 'bad');
+          } finally {
+            $('saveGasButton').disabled = false;
+          }
+        });
+        $('clearGasButton').addEventListener('click', () => {
+          state.gasUrl = '';
+          localStorage.removeItem(STORAGE_KEYS.gasUrl);
+          $('gasUrlInput').value = '';
+          updateConnectionPill();
+          setReaderFallback('已清除雲端網址，現在使用本機 localStorage。', '');
+          showToast('已切換至本機模式。');
+        });
+        window.addEventListener('online', updateConnectionPill);
+        window.addEventListener('offline', () => {
+          updateConnectionPill();
+          setReaderFallback('目前離線，交易會暫存在本機瀏覽器。', 'warn');
+        });
+      }
+
+      function initialize() {
+        loadLocalDb();
+        try {
+          // Keep an explicitly saved URL; otherwise prefill the endpoint supplied by the user.
+          state.gasUrl = localStorage.getItem(STORAGE_KEYS.gasUrl) || DEFAULT_GAS_URL;
+        } catch (_) { state.gasUrl = DEFAULT_GAS_URL; }
+        $('gasUrlInput').value = state.gasUrl;
+        updateConnectionPill();
+        updateClock();
+        setInterval(updateClock, 1000);
+        configureAmountChips();
+        setupEvents();
+        updateModeUi();
+        renderTransactions('');
+
+        if (!('NDEFReader' in window)) {
+          setReaderFallback('瀏覽器未提供 Web NFC。可使用 USB HID 讀卡器或手動測試卡號。', 'warn');
+        } else if (!window.isSecureContext) {
+          setReaderFallback('偵測到 Web NFC API，但目前不是 HTTPS 網頁。NFC 模式需要安全連線。', 'warn');
+        }
+        if (state.gasUrl && navigator.onLine) {
+          setReaderFallback('已設定雲端網址。按「儲存及測試連線」可確認部署是否有效。', '');
+        }
+      }
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>
